@@ -11,7 +11,7 @@
 设计原则（诚实性优先）：
 - 所有检查都是**确定性规则**：没有模型评分、没有概率、没有随机性；
 - 阈值全部来自配置文件，默认值明确标注为
-  `PROJECT_DEMO_DEFAULT_NOT_INDUSTRY_STANDARD`（项目演示配置，非行业标准）；
+  `PROJECT_DEFAULT_NOT_INDUSTRY_STANDARD`（项目默认配置，非行业标准）；
 - 每个阈值都带单位与计算规则（见配置文件注释与报告 `threshold.unit/calculation`）；
 - **证据缺失/不可比绝不静默放行**：缺失 → BLOCK 或 WARN（由
   `fail_on_missing_evidence` 决定）、不可比 → INCONCLUSIVE，二者都不会是 PASS；
@@ -52,7 +52,7 @@ QUALITY_GATE_DIR = PROJECT_ROOT / "data" / "quality_gate" / "reports"
 DEFAULT_CONFIG_PATH = PROJECT_ROOT / "config" / "quality_gate.yaml"
 
 ENGINE_VERSION = "1.0.0"
-DEFAULTS_LABEL = "PROJECT_DEMO_DEFAULT_NOT_INDUSTRY_STANDARD"
+DEFAULTS_LABEL = "PROJECT_DEFAULT_NOT_INDUSTRY_STANDARD"
 
 GATE_STATUSES = ("PASS", "WARN", "BLOCK", "INCONCLUSIVE")
 CHECK_STATUSES = ("PASS", "WARN", "BLOCK", "INCONCLUSIVE", "NOT_APPLICABLE")
@@ -1180,7 +1180,7 @@ def evaluate_gate(
 
     limitations: list[str] = [
         "门禁结论完全由确定性规则得出，不含模型评分/概率/置信度",
-        f"阈值为项目演示配置（{cfg['label']}），非行业统一标准，需按项目重新标定",
+        f"阈值为项目默认配置（{cfg['label']}），非行业统一标准，需按项目重新标定",
         "评测运行记录仅内存保留（进程重启后不可查询），报告中的运行 ID 只在对应进程内有效",
         "非阻断回归规则命中只作为告警（advisory），不改变门禁状态；阻断规则命中才 BLOCK",
         "UNKNOWN / 缺失证据不当作通过：fail_on_missing_evidence=true 时 BLOCK，否则 WARN",
@@ -1381,7 +1381,7 @@ def render_markdown(report: dict[str, Any]) -> str:
         lines.append(f"- {item}")
     lines += [
         "",
-        "> 本报告由确定性规则生成；阈值是项目演示配置，不是行业统一标准。",
+        "> 本报告由确定性规则生成；阈值是项目默认配置，不是行业统一标准。",
         "> INCONCLUSIVE 表示无法判定，绝不等于 PASS。",
         "",
     ]

@@ -126,7 +126,7 @@ DEFAULT_CONFIG_SETS: dict[str, JudgeConfigSet] = {
     "mock-resampling": JudgeConfigSet(
         config_id="mock-resampling",
         title="Mock 重复采样（同模型同 Prompt ×3）",
-        description="同一 Mock 模型同一 Prompt 重复 3 次，用于演示 correlated 场景。",
+        description="同一 Mock 模型同一 Prompt 重复 3 次，用于构造 correlated 场景。",
         expected_relationship="resampling",
         limitation="Mock 为确定性评审，重复采样结果完全相同，方差恒为 0；"
                    "该场景仅用于验证系统能识别「不构成独立评测」。",
@@ -139,7 +139,7 @@ DEFAULT_CONFIG_SETS: dict[str, JudgeConfigSet] = {
     "mock-dual": JudgeConfigSet(
         config_id="mock-dual",
         title="Mock 双变体（base + strict）",
-        description="两个 Prompt 变体，用于快速演示两评审器分歧。",
+        description="两个 Prompt 变体，用于快速构造两评审器分歧样例。",
         expected_relationship="prompt_variant",
         limitation="不是独立真实模型。",
         judges=[

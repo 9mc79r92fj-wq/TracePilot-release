@@ -230,6 +230,7 @@ def v2_status() -> dict[str, Any]:
     readiness = real_api_readiness()
     bench = _read_v2_json("benchmark_rootcause_results.json")
     cal = _read_v2_json("real_judge_calibration.json")
+    rep = _read_v2_json("real_repair_validation.json")
     return {
         "version": "2.0",
         "real_api": {
@@ -241,7 +242,9 @@ def v2_status() -> dict[str, Any]:
         "budget": budget_status(),
         "benchmark": {
             "available": bench is not None,
+            "version": (bench or {}).get("version"),
             "dataset": (bench or {}).get("dataset"),
+            "split": (bench or {}).get("split"),
             "case_count": (bench or {}).get("case_count"),
             "metrics": (bench or {}).get("metrics"),
             "limitations": (bench or {}).get("limitations"),
@@ -252,7 +255,20 @@ def v2_status() -> dict[str, Any]:
             "judge": (cal or {}).get("judge"),
             "metrics": (cal or {}).get("metrics"),
             "evaluated_cases": ((cal or {}).get("dataset") or {}).get("evaluated_cases"),
+            # 标签来源元数据（用于界面如实说明参考标签性质；缺失时前端显示「未记录」）
+            "annotation_source": ((cal or {}).get("dataset") or {}).get("annotation_source"),
+            "annotation_note": ((cal or {}).get("dataset") or {}).get("annotation_note"),
+            "total_cases": ((cal or {}).get("dataset") or {}).get("total_cases"),
+            "limitations": (cal or {}).get("limitations"),
             "file": "data/v2_experiments/real_judge_calibration.json",
+        },
+        "repair_validation": {
+            "available": rep is not None,
+            "trace_id": (rep or {}).get("trace_id"),
+            "candidate_count": len((rep or {}).get("candidates") or []),
+            "execution_mode": (rep or {}).get("execution_mode"),
+            "generated_at": (rep or {}).get("generated_at"),
+            "file": "data/v2_experiments/real_repair_validation.json",
         },
         "paid_api_called_note": "真实调用仅在显式授权、预算范围内发生；本接口只读，不产生调用",
     }
@@ -3223,7 +3239,7 @@ def regression_rules() -> dict[str, Any]:
         ],
         "threshold_source": DEFAULTS_LABEL,
         "threshold_note": (
-            "阈值为本项目默认演示配置，可按需覆盖；不代表行业统一标准"
+            "阈值为本项目默认配置，可按需覆盖；不代表行业统一标准"
         ),
         "gate_note": "INCONCLUSIVE 表示无法判定，不等同于 PASS",
     }
@@ -3433,7 +3449,7 @@ def quality_gate_config() -> dict[str, Any]:
             "INCONCLUSIVE": 2,
         },
         "note": (
-            "阈值为项目演示配置（PROJECT_DEMO_DEFAULT_NOT_INDUSTRY_STANDARD），"
+            "阈值为项目默认配置（PROJECT_DEFAULT_NOT_INDUSTRY_STANDARD），"
             "不是行业统一标准；INCONCLUSIVE 绝不等于 PASS"
         ),
     }

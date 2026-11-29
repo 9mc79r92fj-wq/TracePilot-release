@@ -532,7 +532,7 @@ def search_knowledge(query: str, *, top_k: int = 3) -> dict[str, Any]:
         "results": results,
         "review_issues": review_issues,
         "knowledge_base": str(KNOWLEDGE_BASE_PATH.relative_to(PROJECT_ROOT)),
-        "note": "本地确定性关键词检索；知识库为合成演示数据，不代表真实业务知识",
+        "note": "本地确定性关键词检索；知识库为合成样例数据，不代表真实业务知识",
     }
 
 

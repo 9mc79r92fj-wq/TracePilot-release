@@ -218,7 +218,13 @@ export default function TraceComparison() {
                       <div className="k">故障类型</div>
                       <div className="small">
                         {side.fault_types.length ? (
-                          side.fault_types.map((f) => <span key={f} className="badge failed" style={{ marginRight: 4 }}>{f}</span>)
+                          // 同一 Trace 可能重复出现同一故障类型（例如多次 tool_timeout）；
+                          // key 必须包含下标，否则 React 会报 duplicate key。
+                          side.fault_types.map((f, i) => (
+                            <span key={`${f}-${i}`} className="badge failed" style={{ marginRight: 4 }}>
+                              {f}
+                            </span>
+                          ))
                         ) : (
                           <span className="badge success">无</span>
                         )}

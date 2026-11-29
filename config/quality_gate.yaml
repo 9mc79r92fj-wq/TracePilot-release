@@ -1,7 +1,7 @@
 # TracePilot 质量门禁配置（第 51 步）
 #
 # 重要声明（诚实性）：
-# - 本文件中的阈值是**项目演示默认配置**（PROJECT_DEMO_DEFAULT_NOT_INDUSTRY_STANDARD），
+# - 本文件中的阈值是**项目默认配置**（PROJECT_DEFAULT_NOT_INDUSTRY_STANDARD），
 #   不是任何行业/组织统一标准，也没有用真实生产数据标定过；
 # - 所有阈值都必须在项目内重新标定后才能用于真实发布决策；
 # - 所有检查均为确定性规则，不包含模型生成的概率或置信度。
@@ -30,7 +30,7 @@
 #   BLOCK → 1；INCONCLUSIVE → 2；配置/运行异常 → 3。
 
 version: 1
-label: PROJECT_DEMO_DEFAULT_NOT_INDUSTRY_STANDARD
+label: PROJECT_DEFAULT_NOT_INDUSTRY_STANDARD
 
 # WARN 默认不阻断 CI（退出码 0），但会输出明确警告；
 # 需要严格发布门禁时改为 1，让 WARN 也返回非零退出码。

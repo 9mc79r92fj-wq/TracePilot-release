@@ -61,6 +61,11 @@ export default function Overview() {
   const failedTraces = traces.filter((t) => t.status === 'failed').length
   const realApiCount = sources?.by_source.REAL_API ?? 0
   const agentBySource = sources?.by_scope_source.agent ?? {}
+  const annotationSource = v2?.judge_calibration.annotation_source ?? null
+  const annotationLabel =
+    annotationSource === 'synthetic_reference'
+      ? '合成参考标签（synthetic_reference）'
+      : annotationSource ?? '标签来源未记录'
 
   return (
     <div className="stack">
@@ -144,6 +149,87 @@ export default function Overview() {
               tone={sources?.by_source.UNKNOWN ? 'red' : 'green'}
             />
           </div>
+
+          <Card title="离线实验报告与功能状态" className="mt">
+            <div className="row mb" style={{ gap: 8 }}>
+              <span className="badge success">在线功能</span>
+              <span className="badge blue">已保存离线结果</span>
+              <span className="badge warning">Mock 样例</span>
+            </div>
+            <p className="muted small" style={{ marginTop: 0 }}>
+              三类内容分开标注：在线功能可点击执行（受服务端管理员校验与预算约束）；
+              离线结果是已保存的只读实验产物；Mock 样例轨迹是模拟数据，不等同真实模型调用。
+            </p>
+
+            <div className="grid grid-2">
+              <div>
+                <div className="k">已保存的离线实验结果</div>
+                <ul className="vc-limits" style={{ marginTop: 6 }}>
+                  <li>
+                    <strong>公开 Benchmark 三组对照</strong>：
+                    {v2 && v2.benchmark.available
+                      ? `已生成 · ${v2.benchmark.case_count ?? '—'} 例 · 版本 ${v2.benchmark.version ?? '未记录'}`
+                      : '尚未生成或状态不可用'}
+                  </li>
+                  <li>
+                    <strong>Judge 校准</strong>：
+                    {v2 && v2.judge_calibration.available
+                      ? `${v2.judge_calibration.evaluated_cases ?? '—'} 例参与评估 / ${
+                          v2.judge_calibration.metrics?.evaluable_cases ?? '—'
+                        } 例可评估 · ${annotationLabel}`
+                      : '尚未生成或状态不可用'}
+                  </li>
+                  <li>
+                    <strong>修复验证真实实验</strong>：
+                    {v2?.repair_validation?.available
+                      ? `${v2.repair_validation.candidate_count ?? '—'} 个候选修复 · 执行模式 ${
+                          v2.repair_validation.execution_mode ?? '未记录'
+                        }`
+                      : '暂无保存的验证报告'}
+                  </li>
+                </ul>
+                <div className="muted" style={{ fontSize: 11.5 }}>
+                  以上结果来自已保存的数据文件，首页只读展示；口径、限制与原始文件见 V2 实验页。
+                </div>
+              </div>
+
+              <div>
+                <div className="k">在线可执行功能</div>
+                <ul className="vc-limits" style={{ marginTop: 6 }}>
+                  <li>
+                    <strong>轨迹浏览 / DAG 分析</strong>：可执行，读取本地存档 Trace。
+                  </li>
+                  <li>
+                    <strong>故障归因 / 反事实分析 / 修复工作台</strong>：可执行；默认使用 Mock 与离线数据，
+                    真实模型调用需通过服务端身份、预算与开关校验。
+                  </li>
+                  <li>
+                    <strong>评测中心 / 流水线 / 版本对比 / Judge 校准</strong>：可执行，使用离线数据集与 Mock Judge。
+                  </li>
+                  <li>
+                    <strong>真实模型调用</strong>：
+                    {v2?.real_api.available
+                      ? '服务端已放行（仍受持久预算限制）。'
+                      : '当前不可用（服务端预算/密钥/开关未开放）；入口保留，发起时会被服务端拒绝并返回原因。'}
+                  </li>
+                  <li>
+                    <strong>QueryForge Trace 导入</strong>：需管理员登录后写入 <code>data/traces</code>（写操作入口在 V2 实验页）。
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <div className="muted small mt">
+              Mock 样例轨迹：主目录 {agentBySource.MOCK ?? 0} 条 / 全库 {sources?.by_source.MOCK ?? 0} 条；
+              REAL_API 已验证 {realApiCount} 条。Mock 与真实调用分开统计，不混算成功率。
+            </div>
+
+            <div className="row mt">
+              <button className="btn" onClick={() => navigate('/v2')}>V2 实验与报告</button>
+              <button className="btn" onClick={() => navigate('/evaluation')}>评测总览</button>
+              <button className="btn" onClick={() => navigate('/repair')}>修复工作台</button>
+            </div>
+          </Card>
 
           <div className="grid grid-2 mt">
             <Card title="数据范围与来源">

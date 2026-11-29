@@ -47,6 +47,7 @@ const REAL_PAGES: { path: string; marker: string }[] = [
   { path: '/pipelines', marker: 'Evaluation Pipeline' },
   { path: '/costs', marker: 'Cost Analytics' },
   { path: '/pareto', marker: 'Pareto Explorer' },
+  { path: '/v2', marker: 'V2 实验' },
 ]
 
 const PLACEHOLDER_PAGES: string[] = []

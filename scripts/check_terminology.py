@@ -54,6 +54,10 @@ SKIP_DIR_NAMES = {
     "data",
     ".mypy_cache",
     ".ruff_cache",
+    # 本机个人目录（不属于 TracePilot 仓库内容、不随发布管线提交；CI 检出中不存在）：
+    # .workbuddy = 本地工具工作区；job-application = 个人求职材料（含外部 JD 原文）。
+    ".workbuddy",
+    "job-application",
 }
 SKIP_DIR_PREFIXES = ("step59_backup_", "TracePilot-v2-backup")
 SKIP_FILE_PATTERNS = (

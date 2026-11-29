@@ -7,7 +7,7 @@
 > - 本步骤的**本地 CI 已实际运行并验证**；
 > - **GitHub 云端工作流为 NOT_VERIFIED**：本仓库当前没有配置 GitHub 远程仓库
 >   （`git remote -v` 为空），工作流文件尚未在 GitHub 上实际执行过；
-> - 所有阈值都是**项目演示配置**（`PROJECT_DEMO_DEFAULT_NOT_INDUSTRY_STANDARD`），
+> - 所有阈值都是**项目默认配置**（`PROJECT_DEFAULT_NOT_INDUSTRY_STANDARD`），
 >   不是行业统一标准，也未用生产数据标定；
 > - 全链路只使用固定测试数据 + 受控确定性 Mock 执行器，不调用真实付费模型。
 
@@ -89,7 +89,7 @@ evaluation_store ──▶ 评测报告（baseline / candidate，确定性 Mock 
 | `warn_exit_code` | int 0..125 | 0 | WARN 的退出码（显式调整 WARN 策略） |
 | `latency_min_baseline_ms` | float ≥0 | 20.0 | 耗时为亚毫秒级时比率噪声大 → NOT_APPLICABLE |
 | `cost_min_baseline_tokens` | float ≥0 | 100.0 | Token 量级过小时 → NOT_APPLICABLE |
-| `label` | string | `PROJECT_DEMO_DEFAULT_NOT_INDUSTRY_STANDARD` | 阈值来源声明 |
+| `label` | string | `PROJECT_DEFAULT_NOT_INDUSTRY_STANDARD` | 阈值来源声明 |
 | `version` | int ≥1 | 1 | 配置格式版本 |
 
 配置版本管理：

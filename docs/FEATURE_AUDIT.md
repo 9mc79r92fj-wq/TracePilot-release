@@ -697,7 +697,7 @@
 
 ### 诚实性验证（测试锁定）
 
-- 阈值来源固定为 `PROJECT_DEMO_DEFAULT_NOT_INDUSTRY_STANDARD`，报告与 UI 均声明非行业标准
+- 阈值来源固定为 `PROJECT_DEFAULT_NOT_INDUSTRY_STANDARD`，报告与 UI 均声明非行业标准
 - 门禁结果全部由确定性规则得出，不含模型评分/概率
 - 数据缺失/版本不可比不会自动放行；`INCONCLUSIVE` 绝不等于 PASS
 - 非阻断回归规则只作 advisory，不改变门禁状态

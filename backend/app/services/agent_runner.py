@@ -360,7 +360,7 @@ def real_api_readiness() -> dict[str, Any]:
     blocking_reasons: list[str] = []
     if demo_mode and not public_real_enabled:
         blocking_reasons.append(
-            "公共演示环境默认禁止真实 API 调用（需显式设置 TRACEPILOT_PUBLIC_REAL_API=1 并配置持久预算）"
+            "当前为公开访问模式，默认禁止真实 API 调用（需显式设置 TRACEPILOT_PUBLIC_REAL_API=1 并配置持久预算）"
         )
     if not allow_flag:
         blocking_reasons.append(f"服务端未设置 {REAL_API_ENV_FLAG}=1")
@@ -725,7 +725,7 @@ def run_agent_task(
                 env_ok = os.environ.get(REAL_API_ENV_FLAG, "").strip() in {"1", "true", "True", "yes"}
                 missing: list[str] = []
                 if public_demo_enabled():
-                    missing.append("公共演示环境禁止真实 API 调用（仅 Mock 模式可用）")
+                    missing.append("当前为公开访问模式，禁止真实 API 调用（仅 Mock 模式可用）")
                 if not env_ok:
                     missing.append(f"服务端未设置 {REAL_API_ENV_FLAG}=1")
                 if not confirm_real:

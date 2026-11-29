@@ -61,6 +61,18 @@ function fmtLatency(value: number | null | undefined): string {
   return `${value} ms`
 }
 
+/** 参考标签来源的如实表述：未知来源明确写「标签来源未记录」，不臆测。 */
+const ANNOTATION_SOURCE_LABELS: Record<string, string> = {
+  synthetic_reference: '合成参考标签（synthetic_reference）',
+  human_expert: '人工专家标注（human_expert）',
+  human_double_blind: '人工双盲标注（human_double_blind）',
+}
+
+function annotationSourceLabel(source: string | null | undefined): string {
+  if (!source) return '标签来源未记录'
+  return ANNOTATION_SOURCE_LABELS[source] ?? source
+}
+
 /** 从完整 Benchmark 报告中读取「未产生预测」的服务端错误计数（不推测原因）。 */
 function benchmarkErrorCounts(detail: Record<string, unknown> | null): { method: string; count: number }[] {
   if (!detail || !Array.isArray(detail.results)) return []
@@ -213,8 +225,20 @@ function BenchmarkCard({
       : null
   const labelIsolation = typeof detail?.label_isolation === 'string' ? detail.label_isolation : null
   const split = typeof detail?.split === 'string' ? detail.split : null
+  const version = summary.version ?? (typeof detail?.version === 'string' ? (detail.version as string) : null)
   const errorCounts = benchmarkErrorCounts(detail)
   const generated = summary.available && metrics !== null
+  // 与直接诊断（baseline_a）的逐项对比：只做数据里已有的比较，措辞随数据变化。
+  const v2 = metrics?.tracepilot_v2 ?? null
+  const direct = metrics?.baseline_a ?? null
+  const v2Top1Lower = v2?.top1_accuracy != null && direct?.top1_accuracy != null && v2.top1_accuracy < direct.top1_accuracy
+  const v2FailureLower =
+    v2?.failure_step_accuracy != null &&
+    direct?.failure_step_accuracy != null &&
+    v2.failure_step_accuracy < direct.failure_step_accuracy
+  const v2Slower = v2?.avg_latency_ms != null && direct?.avg_latency_ms != null && v2.avg_latency_ms > direct.avg_latency_ms
+  const tuningLimit = (limitations ?? []).find((item) => item.includes('独立验证集')) ?? null
+  const baselineBPredictions = metrics?.baseline_b?.predictions ?? null
 
   return (
     <Card
@@ -231,6 +255,7 @@ function BenchmarkCard({
           <span className="small">{dataset ?? '—'}</span>
           <span className="badge muted">样本量 {caseCount === null ? '—' : `${caseCount} 例`}</span>
           {split && <span className="badge muted">split {split}</span>}
+          {version && <span className="badge muted">版本 {version}</span>}
         </div>
 
         {!generated ? (
@@ -287,6 +312,35 @@ function BenchmarkCard({
                 })}
               </tbody>
             </table>
+          </div>
+        )}
+
+        {generated && (
+          <div className="cf-note small">
+            <strong>与直接诊断的对比（如实说明，不做美化）</strong>
+            <ul style={{ margin: '6px 0 0 16px' }}>
+              <li>
+                Top-1：tracepilot_v2 {fmtPct(v2?.top1_accuracy)}，baseline_a（一次直接诊断）{' '}
+                {fmtPct(direct?.top1_accuracy)}；{v2Top1Lower ? 'V2 更低' : 'V2 不低于直接诊断'}。
+              </li>
+              <li>
+                Failure Step：tracepilot_v2 {fmtPct(v2?.failure_step_accuracy)}，baseline_a（一次直接诊断）{' '}
+                {fmtPct(direct?.failure_step_accuracy)}；{v2FailureLower ? 'V2 更低' : 'V2 不低于直接诊断'}。
+              </li>
+              <li>
+                平均延迟：tracepilot_v2 {fmtLatency(v2?.avg_latency_ms)}，baseline_a（一次直接诊断）{' '}
+                {fmtLatency(direct?.avg_latency_ms)}；{v2Slower ? 'V2 更高' : 'V2 不高于直接诊断'}。
+              </li>
+              <li>
+                Top-3 口径限制：Top-3 命中率依赖各方法的候选根因数量（本次 baseline_b 有效预测{' '}
+                {fmtNum(baselineBPredictions)} 条），候选数不同时 Top-3 不宜直接横比。
+              </li>
+              {tuningLimit && (
+                <li>
+                  版本口径（本次结果版本 {version ?? '未记录'}）：{tuningLimit}
+                </li>
+              )}
+            </ul>
           </div>
         )}
 
@@ -361,6 +415,7 @@ function JudgeCalibrationCard({ status }: { status: V2Status }) {
   // 「参考标注与 Judge 均为 SCORED」的可评估样本数（metrics.evaluable_cases）
   const evaluatedCases = calibration.evaluated_cases ?? null
   const scoredCases = metrics?.evaluable_cases ?? calibration.evaluated_cases ?? null
+  const annotationSource = calibration.annotation_source ?? null
 
   return (
     <Card
@@ -380,6 +435,11 @@ function JudgeCalibrationCard({ status }: { status: V2Status }) {
               {judge.rubric_version ? ` · ${judge.rubric_version}` : ''}
             </span>
           )}
+          <span
+            className={'badge ' + (annotationSource === 'synthetic_reference' ? 'partial' : 'muted')}
+          >
+            {annotationSource ?? '标签来源未记录'}
+          </span>
         </div>
 
         <div className="detail-grid">
@@ -432,9 +492,24 @@ function JudgeCalibrationCard({ status }: { status: V2Status }) {
           </div>
         )}
 
-        <div className="muted" style={{ fontSize: 11.5 }}>
-          校准基于人工标注样本；指标只在有数据时显示，不代表线上 Judge 的一致率。
+        <div className="cf-note small">
+          <strong>参考标签来源：{annotationSourceLabel(annotationSource)}</strong>
+          {annotationSource === 'synthetic_reference'
+            ? '。使用合成参考标签，指标反映与该参考标签的一致程度，不等同于真实人工标注的一致率。'
+            : annotationSource
+              ? '。指标反映与该参考标签的一致程度。'
+              : '。服务端未记录标签来源，指标不应解读为人工标注一致率。'}
+          指标只在有数据时显示。
         </div>
+
+        {calibration.annotation_note && (
+          <details className="ar-runtime-details" style={{ marginTop: 0 }}>
+            <summary>标签来源说明（服务端原文）</summary>
+            <div className="muted" style={{ marginTop: 8, fontSize: 11.5 }}>
+              {calibration.annotation_note}
+            </div>
+          </details>
+        )}
       </div>
     </Card>
   )
@@ -505,7 +580,7 @@ function QueryforgeCard({
             spellCheck={false}
             value={payload}
             onChange={(e) => setPayload(e.target.value)}
-            placeholder='在此粘贴 QueryForge Trace v1 JSON 对象，例如 {"trace_id": "qf-demo-001", "schema_version": "1.0", ...}'
+            placeholder='在此粘贴 QueryForge Trace v1 JSON 对象，例如 {"trace_id": "qf-sample-001", "schema_version": "1.0", ...}'
             aria-label="QueryForge Trace JSON"
           />
         </label>
@@ -640,7 +715,7 @@ export default function V2Experiments() {
         <div>
           <h2 style={{ margin: 0 }}>V2 实验</h2>
           <p className="muted small" style={{ margin: '4px 0 0' }}>
-            真实模型受控调用、公开 Benchmark 三组对照与跨框架 Trace 导入。所有数字均来自服务端接口，
+            真实模型受控调用、公开 Benchmark 三组对照与 QueryForge Trace v1 协议导入。所有数字均来自服务端接口，
             不生成占位数据。
           </p>
         </div>

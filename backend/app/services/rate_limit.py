@@ -137,8 +137,8 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
                 content={
                     "error": "rate_limited",
                     "message": (
-                        "公开演示环境请求过于频繁，请稍后重试。"
-                        "真实付费 API 未开放；Mock 演示功能仍受此限流保护。"
+                        "当前访问过于频繁，请稍后重试。"
+                        "真实付费 API 未开放；Mock 功能仍受此限流保护。"
                     ),
                     "retry_after_seconds": retry_after,
                 },

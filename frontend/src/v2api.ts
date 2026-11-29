@@ -89,7 +89,9 @@ export interface BenchmarkMethodMetrics {
 
 export interface V2BenchmarkSummary {
   available: boolean
+  version?: string | null
   dataset: string | null
+  split?: string | null
   case_count: number | null
   metrics: Record<string, BenchmarkMethodMetrics> | null
   limitations: string[] | null
@@ -121,6 +123,20 @@ export interface V2JudgeCalibration {
   judge: JudgeInfo | null
   metrics: JudgeCalibrationMetrics | null
   evaluated_cases: number | null
+  /** 参考标签来源元数据；缺失时为 null（界面显示「标签来源未记录」）。 */
+  annotation_source?: string | null
+  annotation_note?: string | null
+  total_cases?: number | null
+  limitations?: string[] | null
+  file: string
+}
+
+export interface V2RepairValidationSummary {
+  available: boolean
+  trace_id: string | null
+  candidate_count: number | null
+  execution_mode: string | null
+  generated_at: string | null
   file: string
 }
 
@@ -130,6 +146,7 @@ export interface V2Status {
   budget: V2Budget
   benchmark: V2BenchmarkSummary
   judge_calibration: V2JudgeCalibration
+  repair_validation?: V2RepairValidationSummary
   paid_api_called_note?: string
 }
 

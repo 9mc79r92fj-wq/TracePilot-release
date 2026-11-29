@@ -41,15 +41,16 @@ def test_public_demo_forces_real_api_off_even_with_flag_and_key(monkeypatch):
     readiness = real_api_readiness()
     assert readiness["public_demo"] is True
     assert readiness["available"] is False
-    assert any("公共演示" in reason for reason in readiness["blocking_reasons"])
+    assert any("公开访问模式" in reason for reason in readiness["blocking_reasons"])
 
     # 即使请求显式确认，也必须 403 且不产生真实调用
     r = client.post(
         "/api/agent/runs",
-        json={"task": "公开演示禁止真实调用", "mode": "real_api", "confirm_real": True},
+        json={"task": "公开访问模式禁止真实调用", "mode": "real_api", "confirm_real": True},
     )
     assert r.status_code == 403
-    assert "公共演示环境禁止真实 API 调用" in r.json()["detail"]
+    detail = r.json()["detail"]
+    assert "公开访问模式" in detail and "禁止真实 API 调用" in detail
 
 
 def test_public_demo_blocks_pipeline_real_api(monkeypatch):

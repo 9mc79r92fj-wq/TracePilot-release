@@ -41,7 +41,7 @@ def _run_cli(args: list[str], *, timeout: float = 300.0) -> subprocess.Completed
 def _write_config(tmp_path: Path, *, task_threshold: float = 0.9, extra: dict | None = None) -> Path:
     config = {
         "version": 1,
-        "label": "PROJECT_DEMO_DEFAULT_NOT_INDUSTRY_STANDARD",
+        "label": "PROJECT_DEFAULT_NOT_INDUSTRY_STANDARD",
         "warn_exit_code": 0,
         "fail_on_missing_evidence": True,
         "required_dataset_version": "1.0.0",

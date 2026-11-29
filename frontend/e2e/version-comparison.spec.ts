@@ -197,7 +197,7 @@ test('质量门禁：确定性检查展示阈值/实际值/触发规则', async 
   await expect(page.getByText('退出码 1')).toBeVisible()
   await expect(page.getByText(/CI Run ID：/)).toBeVisible()
   await expect(
-    page.getByText(/PROJECT_DEMO_DEFAULT_NOT_INDUSTRY_STANDARD/).first(),
+    page.getByText(/PROJECT_DEFAULT_NOT_INDUSTRY_STANDARD/).first(),
   ).toBeVisible()
   // 门禁语义声明位于「限制说明」折叠区（当前 UI），展开后验证 INCONCLUSIVE 不等于 PASS
   const gateCard = page.locator('.card', { hasText: '质量门禁（CI）' })

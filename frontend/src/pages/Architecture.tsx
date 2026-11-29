@@ -8,7 +8,7 @@ import { Card, EmptyState, ErrorBox, Spinner } from '../components/ui'
  * Architecture · 系统架构与运行概览。
  *
  * 业务价值：展示分层架构、执行链路与真实运行数据（Trace / Agent / 评测 / 流水线 / 数据来源）。
- * 所有统计数字均来自本机后端 API 的实时读取，不做硬编码，也不生成演示记录。
+ * 所有统计数字均来自本机后端 API 的实时读取，不做硬编码，也不生成样例记录。
  */
 
 const LAYERS = [

@@ -49,8 +49,11 @@ $env:TRACEPILOT_ENV="local"
 - fixture 的 `metadata.data_source` 分别为 `mock` / `simulated`，**绝不会是 `real_api`**。
 - 脚本每次生成的 `trace_id` 不固定：依赖 fixture 的 spec 已改为**从后端 API 动态发现**
   （MOCK 失败 Trace / 13 步 SIMULATED 失败 Trace），数据重建后无需改 spec 里的 id。
-- 当前数据目录没有已验证的 REAL_API Trace（REAL_API 全库 0、付费 API 0 次），
-  因此 cost-analytics / capabilities 等 spec 不假设存在真实 API Trace，按 MOCK/SIMULATED 真实口径断言。
+- **数据目录前提**：data-governance.spec.ts（Trace Explorer / Cost Analytics 的「REAL_API=0 空态」）
+  与 cost-analytics.spec.ts 的部分断言基于「本地数据目录没有已验证 REAL_API Trace / 成本归因」的
+  种子数据前提；若本地 data/ 里已有真实实验产生的 REAL_API Trace 或成本归因记录，这几条 spec 会失败，
+  属于数据状态差异而不是代码回归，需要在干净种子数据（或 CI 种子库）下运行。
+  capabilities 等 spec 不假设存在真实 API Trace，按 MOCK/SIMULATED 真实口径断言。
 - 若数据目录再次重建，请重新执行以上两条命令即可。
 
 ## 产物
