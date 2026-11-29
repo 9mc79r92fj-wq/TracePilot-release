@@ -1,11 +1,19 @@
 # 安全发布与回滚手册（魔搭原链接优先）
 
-> **红线**：`https://www.modelscope.cn/studios/luis123XI394/TracePilot` 必须始终可访问。
-> 任何发布动作都必须先经过本地构建 + 冒烟 + 健康门禁；失败立即回滚，不 force push、不覆盖线上数据。
+> **红线**：`https://www.modelscope.cn/studios/luis123XI394/TracePilot` 必须始终对**本人账号**可用。
+> 创空间已设为 ModelScope 原生私有（仅本人可见）：匿名访问创空间页 / 工作台直连域名会返回
+> 403 或「record not found」，API 直连域返回 401；任何发布动作都必须先经过本地构建 + 冒烟 + 健康门禁，
+> 失败立即回滚，不 force push、不覆盖线上数据。
 >
-> 本手册编写时的实测状态（2026-11-28）：公网 `/api/health` 200、`trace_count=48`；
-> V2 实验页、Benchmark/Judge 归档正常；真实 API 关闭、预算 fail-closed。
-> 可用 `python scripts/verify_public_deploy.py` 随时复核（只读，不产生任何写入）。
+> 本手册最近实测（2026-11-29）：创空间 `visibility=private`；匿名 `/api/health` 403（ms.show）/ 401（api-inference）；
+> 本人令牌 `/api/health` 200、`trace_count=49`；V2 实验页、Benchmark/Judge/修复验证归档正常；
+> 真实 API 关闭、预算 fail-closed（0/0，未产生任何付费调用）。
+> 私有形态复核（只读，不产生写入）：
+>
+> ```powershell
+> $env:MODELSCOPE_TOKEN = "<你的 ModelScope 令牌>"
+> python scripts/verify_public_deploy.py --base https://studio-luis123xi394-tracepilot.api-inference.modelscope.net
+> ```
 
 ## 1. 本次升级的风险结论（先看这里）
 
@@ -231,3 +239,35 @@ python scripts\verify_public_deploy.py
 
 > 回滚后空间仓库会恢复到 `91aaf2e` 的代码内容（通过 `git revert` 产生新提交，不 force、不丢历史）。
 > **不使用** `reset --hard` + 强推：该方式会改写空间仓库历史，只允许在 revert 无法执行时由维护者人工确认后使用。
+
+## 8. 2026-11-29 发布记录：私有访问 + V2 页面口径 + 首页离线报告
+
+| 项目 | 实际值 |
+|---|---|
+| 主仓库提交 | `8261425`（私有访问/口径/文案）、`d893112`（Trace 对比 key + E2E 断言） |
+| 发布仓库提交 | `07db25d`（CI run 46264523741：pytest 906 passed、前端构建成功、质量门禁 PASS） |
+| 空间仓库发布提交 | `41a4848` → `392982d`（普通 push，无 force；部署前先推送） |
+| 云端构建 | 成功；studio/runtime 均 `Running`（runtime created_at `2026-11-29T12:55:58Z`） |
+| 前端产物 | `assets/index-CMjmIIgH.js`：与线上实际返回字节级一致（SHA-256 校验） |
+| 健康门禁 | 7/7 PASS（health / v2 status / 真实 API 关闭 / 预算 fail-closed / Judge 校准 / 互操作 schema / 前端入口） |
+| 持久化 | 发布后 `trace_count=49`（沿用 `/mnt/workspace/tracepilot` 持久卷，未清库） |
+| 私有访问 | 创空间 `visibility=private`；匿名 403/401；本人令牌可访问 |
+| 上一线上版本（回滚目标） | 空间仓库内容提交 `c16291f9aec97baaa9e2296dfe88d800f6de23cc` |
+
+### 本次回滚步骤（保留空间与数据）
+
+```powershell
+# 在空间仓库工作副本上恢复上一线上版本的内容（不 force、不改写历史）
+cd $env:TEMP\tracepilot-space-new
+git checkout c16291f9aec97baaa9e2296dfe88d800f6de23cc -- .
+git add -A; git add -f frontend/dist
+git commit -m "rollback: 恢复 2026-11-28 线上已知可用版本"
+git push origin HEAD:master      # 普通 push
+
+# 触发重新部署并等待 Running（令牌只在当前 shell）
+$env:MODELSCOPE_TOKEN = "<你的 ModelScope 令牌>"
+python scripts\verify_public_deploy.py --base https://studio-luis123xi394-tracepilot.api-inference.modelscope.net
+```
+
+> 回滚不删除 `/mnt/workspace/tracepilot` 持久卷中的 `data/` 与 `backend_data/`，因此 Trace、评测、
+> 实验记录都会保留；回滚后仍需通过健康门禁才算完成。

@@ -1,15 +1,20 @@
-"""只读公网部署健康检查（用于发布前/后门禁，绝不修改线上数据）。
+"""只读部署健康检查（用于发布前/后门禁，绝不修改线上数据）。
 
 检查项：
 1. ``/api/health`` 200 且返回 status=ok；
 2. ``/api/v2/status`` 200：真实 API 公开开关关闭、预算 fail-closed、Benchmark 与 Judge 归档可用；
 3. ``/api/interop/queryforge/schema`` 200（协议入口可用）；
-4. 首页 HTML 200 且包含前端 bundle 引用。
+4. 前端入口 200 且包含前端 bundle 引用。
 
 用法::
 
+    # 公开形态（匿名可达）
     python scripts/verify_public_deploy.py
     python scripts/verify_public_deploy.py --base https://luis123xi394-tracepilot.ms.show --json
+
+    # 私有形态（创空间仅本人可见）：使用 API 直连域 + 本人 ModelScope 令牌
+    $env:MODELSCOPE_TOKEN = "<令牌>"
+    python scripts/verify_public_deploy.py --base https://studio-luis123xi394-tracepilot.api-inference.modelscope.net
 
 退出码：0 = 全部通过；1 = 存在失败。
 """
@@ -18,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import urllib.error
 import urllib.request
@@ -30,18 +36,21 @@ USER_AGENT = (
 )
 
 
-def _request(url: str, timeout: float = 30.0) -> tuple[int, bytes]:
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "*/*"})
+def _request(url: str, timeout: float = 30.0, token: str | None = None) -> tuple[int, bytes]:
+    headers = {"User-Agent": USER_AGENT, "Accept": "*/*"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    request = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(request, timeout=timeout) as response:
         return response.status, response.read()
 
 
-def _json(url: str) -> tuple[int, dict[str, Any]]:
-    status, body = _request(url)
+def _json(url: str, token: str | None = None) -> tuple[int, dict[str, Any]]:
+    status, body = _request(url, token=token)
     return status, json.loads(body.decode("utf-8"))
 
 
-def check(base: str) -> list[dict[str, Any]]:
+def check(base: str, token: str | None = None) -> list[dict[str, Any]]:
     base = base.rstrip("/")
     checks: list[dict[str, Any]] = []
 
@@ -49,7 +58,7 @@ def check(base: str) -> list[dict[str, Any]]:
         checks.append({"name": name, "ok": bool(ok), "detail": detail})
 
     try:
-        status, health = _json(base + "/api/health")
+        status, health = _json(base + "/api/health", token=token)
         record(
             "GET /api/health",
             status == 200 and health.get("status") == "ok",
@@ -59,7 +68,7 @@ def check(base: str) -> list[dict[str, Any]]:
         record("GET /api/health", False, f"{type(exc).__name__}: {exc}")
 
     try:
-        status, v2 = _json(base + "/api/v2/status")
+        status, v2 = _json(base + "/api/v2/status", token=token)
         real_api = v2.get("real_api") or {}
         budget = v2.get("budget") or {}
         benchmark = v2.get("benchmark") or {}
@@ -88,7 +97,7 @@ def check(base: str) -> list[dict[str, Any]]:
         record("GET /api/v2/status", False, f"{type(exc).__name__}: {exc}")
 
     try:
-        status, schema = _json(base + "/api/interop/queryforge/schema")
+        status, schema = _json(base + "/api/interop/queryforge/schema", token=token)
         record(
             "GET /api/interop/queryforge/schema",
             status == 200 and schema.get("protocol_version") == "1.0",
@@ -98,30 +107,37 @@ def check(base: str) -> list[dict[str, Any]]:
         record("GET /api/interop/queryforge/schema", False, f"{type(exc).__name__}: {exc}")
 
     try:
-        status, body = _request(base + "/")
+        # 用 /index.html 而非 /：私有创空间的直连域会把浏览器式导航重定向到创空间壳页。
+        status, body = _request(base + "/index.html", token=token)
         html = body.decode("utf-8", errors="ignore")
         record(
-            "GET /（前端入口）",
+            "GET /index.html（前端入口）",
             status == 200 and ("/assets/" in html or "id=\"app\"" in html),
             f"http={status} bytes={len(body)}",
         )
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
-        record("GET /（前端入口）", False, f"{type(exc).__name__}: {exc}")
+        record("GET /index.html（前端入口）", False, f"{type(exc).__name__}: {exc}")
     return checks
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="TracePilot 公网部署只读健康检查")
-    parser.add_argument("--base", default=DEFAULT_BASE, help="公网基地址")
+    parser = argparse.ArgumentParser(description="TracePilot 部署只读健康检查")
+    parser.add_argument("--base", default=DEFAULT_BASE, help="基地址（私有形态用 API 直连域）")
+    parser.add_argument(
+        "--token-env",
+        default="MODELSCOPE_TOKEN",
+        help="从该环境变量读取 ModelScope 令牌（私有形态必需；不落盘、不打印）",
+    )
     parser.add_argument("--json", action="store_true", help="JSON 输出")
     args = parser.parse_args(argv)
 
-    checks = check(args.base)
+    token = (os.environ.get(args.token_env) or "").strip() or None
+    checks = check(args.base, token=token)
     ok = all(item["ok"] for item in checks)
     if args.json:
         print(json.dumps({"ok": ok, "base": args.base, "checks": checks}, ensure_ascii=False, indent=2))
     else:
-        print(f"公网部署检查：{args.base}")
+        print(f"部署检查：{args.base}（token={'已提供' if token else '未提供'}）")
         for item in checks:
             print(f"  {'PASS' if item['ok'] else 'FAIL'}  {item['name']}: {item['detail']}")
         print("结果：全部通过" if ok else "结果：存在失败项")
